@@ -1,4 +1,6 @@
 import uuid
+from sqlalchemy import Column, String
+from sqlalchemy.dialects.postgresql import UUID
 
 from app.models.base import BaseModel
 
