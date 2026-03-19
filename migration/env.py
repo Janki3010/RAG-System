@@ -13,7 +13,7 @@ from app.models.base import Base
 # Import all models here
 from app.models.upload_file import UploadFile
 from app.models.authentication import User, EmailToken
-
+from app.models.pdf_file_pages import PDFFilePages
 # Load environment variables from .env file
 load_dotenv()
 

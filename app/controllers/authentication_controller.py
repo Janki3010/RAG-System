@@ -62,11 +62,3 @@ class AuthenticationController:
     ):
          self.auth_service.reset_password(token, request)
          return {"message": "Password reset successfully"}
-
-    # @auth_router.post("/admin/login", response_model=TokenResponse, status_code=HTTP_200_OK, summary="Login user")
-    # def admin_login(
-    #         self,
-    #         user: Login
-    # ):
-    #     access_token = self.auth_service.admin_login(user)
-    #     return {"access_token": access_token, "token_type": "bearer"}

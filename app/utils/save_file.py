@@ -1,4 +1,6 @@
 import os.path
+from typing import LiteralString
+
 from pathlib import Path
 
 def get_project_root() -> Path:
@@ -15,7 +17,7 @@ def get_path(file_id: str) -> Path:
     storage_path.mkdir(parents=True, exist_ok=True)
     return storage_path
 
-def save_pdf_file(file_id: str, pdf_file) -> str:
+def save_pdf_file(file_id: str, pdf_file) -> LiteralString | bytes | str:
     storage_path = get_path(file_id)
 
     # Save pdf file
@@ -24,5 +26,17 @@ def save_pdf_file(file_id: str, pdf_file) -> str:
         content = pdf_file.file.read()
         f.write(content)
 
-    relative_pdf_path = os.path.relpath(pdf_path, get_temporary_local_storage_path())
+    relative_pdf_path = get_relative_path(pdf_path)
     return relative_pdf_path
+
+def get_pages_path():
+    storage_root = get_temporary_local_storage_path()
+    storage_path = storage_root / "pages"
+    storage_path.mkdir(parents=True, exist_ok=True)
+    return storage_path
+
+def get_relative_path(path: str) -> LiteralString | bytes | str:
+    return os.path.relpath(path, get_temporary_local_storage_path())
+
+def get_full_filepath(path):
+    return get_temporary_local_storage_path() / path
