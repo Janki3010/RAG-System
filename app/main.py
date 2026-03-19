@@ -6,7 +6,6 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from slowapi.util import get_remote_address
 
-from app.config.settings import settings
 from app.controllers.authentication_controller import auth_router
 from app.controllers.embedded_controller import embedded_router
 from app.controllers.query_controller import query_router
@@ -51,7 +50,3 @@ def rate_limit_exceeded_handler(request: Request, exc: RateLimitExceeded):
         status_code=429,
         content={"detail": "Rate limit exceeded. Try again later."},
     )
-
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=int(settings.PORT), reload=True)
