@@ -69,9 +69,9 @@ def remove_pdf_and_pages(pdf_id):
 
     pdf_page_service = PDFPageService()
     pages = pdf_page_service.get_all_pdf_pages_by_fileid(pdf_id)
-    pages_storage_path = get_pages_path()
+
     for page in pages:
-        full_path = pages_storage_path / page.page_filepath
+        full_path = storage_path / page.page_filepath
         if os.path.exists(full_path):
             os.remove(full_path)
             print("[WORKER] page deleted | path=%s", full_path)
