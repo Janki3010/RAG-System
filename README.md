@@ -28,4 +28,19 @@ alembic upgrade head
 python3 -m uvicorn main:app --reload
 ```
 
+## Celery Workers
+
+```bash
+chmod +x scripts/start_celery_worker.sh
+scripts/start_celery_worker.sh
+
+```
+
+### Flush All Data
+
+```bash
+redis-cli
+FLUSHALL
+```
+
 ---

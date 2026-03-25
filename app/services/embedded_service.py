@@ -147,6 +147,14 @@ class EmbeddedService:
             if not success:
                 print("FAILED to process_pdf")
                 return False
+            update_page = (
+                self.pdf_page_service.update_file_page(
+                    page.id,
+                    {"status": ProcessingStatusConstants.COMPLETED}
+                )
+            )
+            if update_page:
+                print("Update pdf file page status to COMPLETED")
             return True
         except Exception as e:
             print(f"Getting an Error at time of process_single_page {str(e)}")
@@ -204,7 +212,7 @@ class EmbeddedService:
             self.pdf_page_service.create_multiple_file_pages(page_records)
         )
 
-    def process_multi_page_pdf(self, pdf_id):
+    def process_multi_page_pdf(self, pdf_id: str):
         try:
             file_path = self.upload_file_service.get_file_path_by_file_id(pdf_id)
             existing_pages = self.pdf_page_service.get_all_pdf_pages_by_fileid(pdf_id)

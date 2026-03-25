@@ -1,7 +1,11 @@
 import os.path
+import shutil
 from typing import LiteralString
 
 from pathlib import Path
+
+from app.services.pdf_page_service import PDFPageService
+
 
 def get_project_root() -> Path:
     current_file = Path(__file__).resolve()
@@ -40,3 +44,36 @@ def get_relative_path(path: str) -> LiteralString | bytes | str:
 
 def get_full_filepath(path):
     return get_temporary_local_storage_path() / path
+
+def remove_pdf_and_pages(pdf_id):
+    storage_path = get_temporary_local_storage_path()
+    from app.services.upload_file_service import UploadFileService
+    upload_file_service = UploadFileService()
+    file_path = upload_file_service.get_file_path_by_file_id(pdf_id)
+    full_path = storage_path / file_path
+    if full_path and os.path.exists(full_path):
+        if os.path.exists(full_path):
+            os.remove(full_path)
+            print("[WORKER] file deleted | path=%s", full_path)
+        else:
+            print("[WORKER] file not found | path=%s", full_path)
+
+    folder_path = full_path.parent
+
+    if folder_path.exists() and folder_path.is_dir():
+        try:
+            shutil.rmtree(folder_path)
+            print("[WORKER] folder deleted | path=%s" % folder_path)
+        except OSError:
+            print("[WORKER] folder not empty, skipping | path=%s" % folder_path)
+
+    pdf_page_service = PDFPageService()
+    pages = pdf_page_service.get_all_pdf_pages_by_fileid(pdf_id)
+    pages_storage_path = get_pages_path()
+    for page in pages:
+        full_path = pages_storage_path / page.page_filepath
+        if os.path.exists(full_path):
+            os.remove(full_path)
+            print("[WORKER] page deleted | path=%s", full_path)
+        else:
+            print("[WORKER] page not found | path=%s", full_path)

@@ -16,6 +16,12 @@ class Settings(BaseSettings):
     POSTGRES_DATABASE_NAME: str = os.getenv("POSTGRES_DATABASE_NAME")
     PG_CONN_STR: str = os.getenv("PG_CONN_STR")
 
+    REDIS_HOST: str = os.getenv("REDIS_HOST", "localhost")
+    REDIS_PORT: int = int(os.getenv("REDIS_PORT", 6379))
+    REDIS_DB: int = int(os.getenv("REDIS_DB", 0))
+
+    MAX_WORKER: int = int(os.getenv("MAX_WORKER", 2))
+
     SECRET_KEY: str = os.getenv("SECRET_KEY")
     ALGORITHM: str = os.getenv("ALGORITHM")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES"))
