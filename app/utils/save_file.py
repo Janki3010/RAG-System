@@ -1,6 +1,7 @@
+import json
 import os.path
 import shutil
-from typing import LiteralString
+from typing import LiteralString, Any
 
 from pathlib import Path
 
@@ -33,6 +34,28 @@ def save_pdf_file(file_id: str, pdf_file) -> LiteralString | bytes | str:
     relative_pdf_path = get_relative_path(pdf_path)
     return relative_pdf_path
 
+def save_json(file_path: str, data: Any) -> Path:
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+
+    with open(file_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+
+    return file_path
+
+def file_exists(file_path: Path) -> bool:
+    return file_path.exists() and file_path.is_file()
+
+def read(file_path: str, binary: bool = False):
+    mode = "rb" if binary else "r"
+
+    with open(file_path, mode) as f:
+        content = f.read()
+
+    if binary:
+        return content.decode("utf-8")
+
+    return content
+
 def get_pages_path():
     storage_root = get_temporary_local_storage_path()
     storage_path = storage_root / "pages"
@@ -58,14 +81,14 @@ def remove_pdf_and_pages(pdf_id):
         else:
             print("[WORKER] file not found | path=%s", full_path)
 
-    folder_path = full_path.parent
-
-    if folder_path.exists() and folder_path.is_dir():
-        try:
-            shutil.rmtree(folder_path)
-            print("[WORKER] folder deleted | path=%s" % folder_path)
-        except OSError:
-            print("[WORKER] folder not empty, skipping | path=%s" % folder_path)
+    # folder_path = full_path.parent
+    #
+    # if folder_path.exists() and folder_path.is_dir():
+    #     try:
+    #         shutil.rmtree(folder_path)
+    #         print("[WORKER] folder deleted | path=%s" % folder_path)
+    #     except OSError:
+    #         print("[WORKER] folder not empty, skipping | path=%s" % folder_path)
 
     pdf_page_service = PDFPageService()
     pages = pdf_page_service.get_all_pdf_pages_by_fileid(pdf_id)

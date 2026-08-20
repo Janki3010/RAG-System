@@ -1,6 +1,6 @@
 import uuid
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy import Column, String, Integer, ForeignKey
+from sqlalchemy import Column, String, Integer, ForeignKey, JSON
 from app.models.base import BaseModel
 
 class PDFFilePages(BaseModel):
@@ -11,6 +11,7 @@ class PDFFilePages(BaseModel):
     page_filepath = Column(String, nullable=False)
     page_number = Column(Integer, nullable=False)
     status = Column(String, nullable=False, default='pending')
+    page_json = Column(JSON, nullable=True)
 
     def __repr__(self):
         return f"<PDFFilePages(id={self.id}, page_number={self.page_number}, status='{self.status}')>"

@@ -14,6 +14,6 @@ def pdf_embedded_process(self, pdf_id: str):
         embedding_service.process_multi_page_pdf(pdf_id)
     except Exception as e:
         logger.error(f"Getting an error at a time of embedding: {str(e)}")
-    finally:
-        remove_pdf_and_pages(pdf_id)
+    # finally:
+        # remove_pdf_and_pages(pdf_id)
 

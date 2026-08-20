@@ -1,9 +1,4 @@
-from app.config.constants import ProcessingStatusConstants
-from app.services.document_store_service import DocumentStoreService
-from app.services.pdf_page_service import PDFPageService
-from app.utils.save_file import get_temporary_local_storage_path, get_pages_path, get_full_filepath, \
-    get_relative_path
-
+from uuid import UUID
 import gc
 import fitz
 from PIL import Image
@@ -13,9 +8,18 @@ import pytesseract
 from pathlib import Path
 from typing import Any, Dict, List
 from haystack import Document
+import logging
 
+from app.services.page_index_service import PageIndexService
 from app.services.upload_file_service import UploadFileService
+from app.config.constants import ProcessingStatusConstants
+from app.config.settings import settings
+from app.services.document_store_service import DocumentStoreService
+from app.services.pdf_page_service import PDFPageService
+from app.utils.save_file import get_temporary_local_storage_path, get_pages_path, get_full_filepath, \
+    get_relative_path
 
+logger = logging.getLogger(__name__)
 
 class EmbeddedService:
     def __init__(self):
@@ -23,7 +27,7 @@ class EmbeddedService:
         self.document_store_service = DocumentStoreService()
         self.upload_file_service = UploadFileService()
 
-    def process_pdf_page(self, pdf_id: str, pdf_file_path: str):
+    def process_pdf_page(self, pdf_id: str, pdf_file_path: str, file_id: str):
       try:
             page_document = []
             extracted_text = self.extract_text_from_pdf(pdf_file_path)
@@ -32,11 +36,22 @@ class EmbeddedService:
                 page_doc = self.create_document(
                     content=extracted_text,
                     pdf_id=pdf_id,
+                    file_id=file_id,
                     is_text=True,
                 )
                 if page_doc:
                     page_document.append(page_doc)
                     print(f"pdf {pdf_file_path} processed successfully")
+
+                    page_json = {"extracted_text": extracted_text}
+                    update_page = (
+                        self.pdf_page_service.update_file_page(
+                            pdf_id,
+                            {"page_json": page_json}
+                        )
+                    )
+                    if update_page:
+                        print(f"Added pdf_json for {pdf_id}")
                 else:
                     print(f"Failed to create document for {pdf_file_path}")
             else:
@@ -44,7 +59,7 @@ class EmbeddedService:
             return page_document
       except Exception as e:
           print(e)
-          return None
+          return False
 
     def extract_text_from_pdf(self, pdf_file_path):
         text_content = ""
@@ -85,14 +100,16 @@ class EmbeddedService:
             self,
             content: str,
             pdf_id: str,
+            file_id: str,
             is_text: bool = False
-    ) -> Document:
+    ) -> Document | None:
         try:
             clean_content = content.replace("\x00", "")
             return Document(
                 content=clean_content,
                 meta={
                     "pdf_id": pdf_id,
+                    "file_id": file_id,
                     "is_text": is_text
                 }
             )
@@ -100,9 +117,9 @@ class EmbeddedService:
             print(e)
             return None
 
-    def process_pdf(self, pdf_id, pdf_file_path):
+    def process_pdf(self, pdf_id: str, pdf_file_path: str, file_id: str):
         try:
-            page_documents = self.process_pdf_page(str(pdf_id), str(pdf_file_path))
+            page_documents = self.process_pdf_page(str(pdf_id), str(pdf_file_path), str(file_id))
             if page_documents:
                 success = self.document_store_service.embedded_and_store_documents(
                     page_documents,
@@ -113,7 +130,8 @@ class EmbeddedService:
                 if not success:
                     print("FAILED to embed and store document")
                     return False
-            return True
+                return True
+            return False
         except Exception as e:
             print(f"Failed to process pdf :{str(e)}")
             return False
@@ -131,7 +149,7 @@ class EmbeddedService:
         with Path(path).open(mode, encoding=encoding) as wfile:
             wfile.write(contents)
 
-    def process_single_page(self, page):
+    def process_single_page(self, page, file_id: str):
         try:
             update_page = (
                 self.pdf_page_service.update_file_page(
@@ -143,8 +161,16 @@ class EmbeddedService:
                 print("Update pdf file page status to PROCESSING")
 
             page_full_path = get_full_filepath(page.page_filepath)
-            success = self.process_pdf(page.id, page_full_path)
+            success = self.process_pdf(page.id, page_full_path, file_id)
             if not success:
+                update_page = (
+                    self.pdf_page_service.update_file_page(
+                        page.id,
+                        {"status": ProcessingStatusConstants.FAILED}
+                    )
+                )
+                if update_page:
+                    print("Update pdf file page status to FAILED")
                 print("FAILED to process_pdf")
                 return False
             update_page = (
@@ -160,10 +186,10 @@ class EmbeddedService:
             print(f"Getting an Error at time of process_single_page {str(e)}")
             return False
 
-    def proces_multiple_pages(self, page_to_process: List):
+    def proces_multiple_pages(self, page_to_process: List, file_id: str):
         pdf_processing_failed = False
         for page in page_to_process:
-            single_page_failed = not self.process_single_page(page)
+            single_page_failed = not self.process_single_page(page, file_id)
             if single_page_failed:
                 pdf_processing_failed = True
 
@@ -212,19 +238,19 @@ class EmbeddedService:
             self.pdf_page_service.create_multiple_file_pages(page_records)
         )
 
-    def process_multi_page_pdf(self, pdf_id: str):
+    def process_multi_page_pdf(self, file_id: str):
         try:
-            file_path = self.upload_file_service.get_file_path_by_file_id(pdf_id)
-            existing_pages = self.pdf_page_service.get_all_pdf_pages_by_fileid(pdf_id)
+            file_path = self.upload_file_service.get_file_path_by_file_id(file_id)
+            existing_pages = self.pdf_page_service.get_all_pdf_pages_by_fileid(file_id)
             is_retry = any(
                 page.status == ProcessingStatusConstants.FAILED
                 for page in existing_pages
             )
             if not is_retry:
-                pdf_path = self.get_file_path(pdf_id, Path(file_path).name)
+                pdf_path = self.get_file_path(file_id, Path(file_path).name)
                 pdf_file_pages_dir = get_pages_path()
                 page_to_process = self.create_pages_from_pdf(
-                    str(pdf_path), str(pdf_file_pages_dir), pdf_id
+                    str(pdf_path), str(pdf_file_pages_dir), file_id
                 )
             else:
                 page_to_process = [
@@ -234,10 +260,19 @@ class EmbeddedService:
                 ]
 
             pdf_processing_failed = self.proces_multiple_pages(
-                page_to_process
+                page_to_process, file_id
             )
             if pdf_processing_failed:
                 return False
+            else:
+                if settings.USE_PAGE_INDEX:
+                    try:
+                        logger.info(f"In process_pdf --> starting page index ingestion")
+                        page_index_service = PageIndexService()
+                        page_index_service.ingest(file_id)
+                    except Exception as e:
+                        logger.error(f"process_pdf --> Page index ingestion failed for {file_id} : {str(e)}")
+
             return True
         except Exception as e:
             print(f"Getting an error at time of process_multi_pae_pdf: {str(e)}")

@@ -37,5 +37,7 @@ class Settings(BaseSettings):
     USE_CREDENTIALS: bool = os.getenv("USE_CREDENTIALS")
     VALIDATE_CERTS: bool = os.getenv("VALIDATE_CERTS")
 
+    USE_PAGE_INDEX: bool = os.getenv("USE_PAGE_INDEX", "false").lower() == "true"
+    PAGE_INDEX_MODEL: str = os.getenv("PAGE_INDEX_MODEL", "gpt-4.1-2025-04-14")
 
 settings = Settings()

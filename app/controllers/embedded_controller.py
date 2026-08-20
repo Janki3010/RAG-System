@@ -19,9 +19,9 @@ class EmbeddedController:
     )
     def embedd_text(
             self,
-            pdf_id: str
+            file_id: str
     ):
-        result = self.embedded_service.process_multi_page_pdf(pdf_id)
+        result = self.embedded_service.process_multi_page_pdf(file_id)
         if result:
             return "PDF Document embedded and stored successfully."
         else:

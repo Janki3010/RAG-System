@@ -14,5 +14,5 @@ class PDFPageRepository(BaseRepository):
         file_pages = [PDFFilePages(**data) for data in file_pages_data]
         return self.save_all(file_pages)
 
-    def update(self, file_page_id: UUID, update_data: dict):
+    def update(self, file_page_id: str, update_data: dict):
         return self.update_by_id(file_page_id, update_data)
