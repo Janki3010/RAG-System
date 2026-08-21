@@ -1,9 +1,9 @@
 import json
 import logging
 
-from app.utils.save_file import get_pages_path, save_json, read
-from pageindex import config
-from pageindex.utils import ChatGPT_API, extract_json, get_page_numbers_from_query_response
+from app.utils.save_file import get_pages_path, save_json
+from app.pageindex import config
+from app.pageindex.utils import extract_json, get_page_numbers_from_query_response, llm_completion
 from app.config.settings import settings
 from app.services.pdf_page_service import PDFPageService
 
@@ -34,26 +34,26 @@ class PageIndexService:
     def ingest(self, pdf_id: str):
         rows = self._load_page_rows(pdf_id)
 
-        from pageindex import page_index_main_from_rows
+        from app.pageindex import page_index_main_from_rows
         toc_with_page_number = page_index_main_from_rows(rows, self.config)
 
-        page_path = get_pages_path()
-        pageindex_path = page_path / pdf_id / "pageindex.json"
+        page_path = get_pages_path(pdf_id)
+        pageindex_path = page_path / "pageindex.json"
         save_json(pageindex_path, toc_with_page_number)
-        logger.info(f"Pageindex stored at: {pageindex_path}")
+        print(f"Pageindex stored at: {pageindex_path}")
         return pageindex_path
 
-    def _load_pageindex(self, pdf_id: str) -> dict | None:
-        page_path = get_pages_path()
-        pageindex_path = page_path / pdf_id / "pageindex.json"
+    def _load_pageindex(self, file_id: str) -> dict | None:
+        page_path = get_pages_path(file_id)
+        pageindex_path = page_path / "pageindex.json"
         if not pageindex_path.exists():
-            logger.warning(f"No pageindex found for {pdf_id} at {pageindex_path}")
+            logger.warning(f"No pageindex found for {file_id} at {pageindex_path}")
             return None
         return json.loads(pageindex_path.read_text(encoding="utf-8"))
 
-    def _load_page_rows(self, pdf_id: str) -> list[str]:
+    def _load_page_rows(self, file_id: str) -> list[str]:
         """Re-load the raw page texts so we can pull exact content."""
-        all_pages = self.pdf_page_service.get_all_pdf_pages_by_fileid(pdf_id)
+        all_pages = self.pdf_page_service.get_all_pdf_pages_by_fileid(file_id)
         rows = []
         for page in all_pages:
             if isinstance(page.page_json, dict):
@@ -65,8 +65,8 @@ class PageIndexService:
             rows.append(text)
         return rows
 
-    def query(self, pdf_id, query):
-            index = self._load_pageindex(pdf_id=pdf_id)
+    def query(self, file_id: str, query: str):
+            index = self._load_pageindex(file_id=file_id)
 
             prompt = f"""
             You are given a query and the tree structure of a document.
@@ -83,7 +83,7 @@ class PageIndexService:
         
             }}
             """
-            response = ChatGPT_API(model=settings.PAGE_INDEX_MODEL, prompt=prompt)
+            response = llm_completion(model=settings.PAGE_INDEX_MODEL, prompt=prompt)
             response = extract_json(response)
             response['unique_page_numbers'] = get_page_numbers_from_query_response(response)
             return response

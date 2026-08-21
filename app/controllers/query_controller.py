@@ -22,13 +22,9 @@ class QueryController:
     def process_query(
             self,
             query: str,
-            file_id: str=None,
+            file_id: str
     ):
-        pdf_page_ids = []
-        all_pages = self.pdf_page_service.get_all_pdf_pages_by_fileid(file_id)
-        for page in all_pages:
-            pdf_page_ids.append(str(page.id))
-        result = self.query_service.process_query(query, pdf_page_ids)
+        result = self.query_service.process_query(query, file_id)
         if result:
             return result.get("answer")
         return None

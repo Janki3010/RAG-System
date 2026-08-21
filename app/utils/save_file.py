@@ -56,9 +56,9 @@ def read(file_path: str, binary: bool = False):
 
     return content
 
-def get_pages_path():
+def get_pages_path(pdf_id):
     storage_root = get_temporary_local_storage_path()
-    storage_path = storage_root / "pages"
+    storage_path = storage_root / "pages" / pdf_id
     storage_path.mkdir(parents=True, exist_ok=True)
     return storage_path
 

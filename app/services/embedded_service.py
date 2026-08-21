@@ -10,7 +10,6 @@ from typing import Any, Dict, List
 from haystack import Document
 import logging
 
-from app.services.page_index_service import PageIndexService
 from app.services.upload_file_service import UploadFileService
 from app.config.constants import ProcessingStatusConstants
 from app.config.settings import settings
@@ -27,7 +26,7 @@ class EmbeddedService:
         self.document_store_service = DocumentStoreService()
         self.upload_file_service = UploadFileService()
 
-    def process_pdf_page(self, pdf_id: str, pdf_file_path: str, file_id: str):
+    def process_pdf_page(self, pdf_id: str, pdf_file_path: str, file_id: str, page_number: str):
       try:
             page_document = []
             extracted_text = self.extract_text_from_pdf(pdf_file_path)
@@ -37,6 +36,7 @@ class EmbeddedService:
                     content=extracted_text,
                     pdf_id=pdf_id,
                     file_id=file_id,
+                    page_number=page_number,
                     is_text=True,
                 )
                 if page_doc:
@@ -101,6 +101,7 @@ class EmbeddedService:
             content: str,
             pdf_id: str,
             file_id: str,
+            page_number: str,
             is_text: bool = False
     ) -> Document | None:
         try:
@@ -110,16 +111,17 @@ class EmbeddedService:
                 meta={
                     "pdf_id": pdf_id,
                     "file_id": file_id,
-                    "is_text": is_text
+                    "is_text": is_text,
+                    "page_number": page_number,
                 }
             )
         except Exception as e:
             print(e)
             return None
 
-    def process_pdf(self, pdf_id: str, pdf_file_path: str, file_id: str):
+    def process_pdf(self, pdf_id: str, pdf_file_path: str, file_id: str, page_number: str):
         try:
-            page_documents = self.process_pdf_page(str(pdf_id), str(pdf_file_path), str(file_id))
+            page_documents = self.process_pdf_page(str(pdf_id), str(pdf_file_path), str(file_id), str(page_number))
             if page_documents:
                 success = self.document_store_service.embedded_and_store_documents(
                     page_documents,
@@ -161,7 +163,7 @@ class EmbeddedService:
                 print("Update pdf file page status to PROCESSING")
 
             page_full_path = get_full_filepath(page.page_filepath)
-            success = self.process_pdf(page.id, page_full_path, file_id)
+            success = self.process_pdf(page.id, page_full_path, file_id, page.page_number)
             if not success:
                 update_page = (
                     self.pdf_page_service.update_file_page(
@@ -187,6 +189,7 @@ class EmbeddedService:
             return False
 
     def proces_multiple_pages(self, page_to_process: List, file_id: str):
+        print("process multiple pages")
         pdf_processing_failed = False
         for page in page_to_process:
             single_page_failed = not self.process_single_page(page, file_id)
@@ -248,7 +251,7 @@ class EmbeddedService:
             )
             if not is_retry:
                 pdf_path = self.get_file_path(file_id, Path(file_path).name)
-                pdf_file_pages_dir = get_pages_path()
+                pdf_file_pages_dir = get_pages_path(file_id)
                 page_to_process = self.create_pages_from_pdf(
                     str(pdf_path), str(pdf_file_pages_dir), file_id
                 )
@@ -267,6 +270,7 @@ class EmbeddedService:
             else:
                 if settings.USE_PAGE_INDEX:
                     try:
+                        from app.services.page_index_service import PageIndexService
                         logger.info(f"In process_pdf --> starting page index ingestion")
                         page_index_service = PageIndexService()
                         page_index_service.ingest(file_id)

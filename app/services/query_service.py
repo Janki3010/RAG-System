@@ -7,12 +7,12 @@ class QueryService:
     def __init__(self):
         self.document_service = DocumentStoreService()
 
-    def process_query(self, query, pdf_page_ids: List[str] = None) -> dict:
+    def process_query(self, query, file_id: str) -> dict:
        try:
             result = None
             res = self.document_service.retrieve_documents(
                 query_string=query,
-                pdf_page_ids=pdf_page_ids,
+                file_id=file_id,
                 table_name="haystack_pdf_documents",
                 hnsw_index_name="pdf_hnsw_index",
                 keyword_index_name="pdf_keyword_index",

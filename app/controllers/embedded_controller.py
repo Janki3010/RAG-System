@@ -21,8 +21,13 @@ class EmbeddedController:
             self,
             file_id: str
     ):
-        result = self.embedded_service.process_multi_page_pdf(file_id)
-        if result:
-            return "PDF Document embedded and stored successfully."
-        else:
-            return "Failed to embedded and store pdf document"
+        print(f"Starting embedding of Text: {file_id}")
+        from app.celery_worker.celery_tasks import pdf_embedded_process
+        celery_task = pdf_embedded_process.delay(file_id)
+
+        return {"celery_task_id": celery_task.id, "message": "Embedding of text started"}
+        # result = self.embedded_service.process_multi_page_pdf(file_id)
+        # if result:
+        #     return "PDF Document embedded and stored successfully."
+        # else:
+        #     return "Failed to embedded and store pdf document"

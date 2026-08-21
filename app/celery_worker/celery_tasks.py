@@ -16,4 +16,3 @@ def pdf_embedded_process(self, pdf_id: str):
         logger.error(f"Getting an error at a time of embedding: {str(e)}")
     # finally:
         # remove_pdf_and_pages(pdf_id)
-
